@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Royalty Calculator for PWD SOR</title>
+    <!-- Load Tailwind CSS directly from CDN for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Optional: Hide arrows in number inputs for a cleaner look */
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { 
+            -webkit-appearance: none; 
+            margin: 0; 
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 p-2 md:p-4 font-sans min-h-screen">
+    <div class="max-w-4xl mx-auto bg-white rounded-2xl shadow-xl p-4 md:p-6">
+        
+        <!-- Header Section -->
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
+            <div>
+                <h1 class="text-2xl md:text-3xl font-bold text-gray-800">
+                    Royalty Calculator for PWD SOR
+                </h1>
+                <p class="text-gray-500 text-sm mt-1 leading-relaxed">
+                    PWD SOR based royalty calculation for Sand/Dust, Agg./Grit and Stone/Boulder.<br />
+                    Contact: mehragaurav130@gmail.com
+                </p>
+            </div>
+
+            <div class="flex gap-2 flex-wrap">
+                <button onclick="resetAll()" class="bg-red-500 text-white px-4 py-2 rounded-xl text-sm font-medium hover:bg-red-600 transition-colors">
+                    Reset
+                </button>
+                <button onclick="window.print()" class="bg-gray-900 text-white px-4 py-2 rounded-xl text-sm font-medium hover:bg-gray-800 transition-colors">
+                    Print / Save PDF
+                </button>
+            </div>
+        </div>
+
+        <!-- Table Section -->
+        <div class="rounded-xl border border-gray-200 overflow-x-auto shadow-sm">
+            <table class="w-full border-collapse table-fixed text-xs md:text-sm">
+                <thead>
+                    <tr class="bg-gray-900 text-white">
+                        <th class="p-3 text-left w-[10%]">S.No.</th>
+                        <th class="p-3 text-left w-[30%]">Item</th>
+                        <th class="p-3 text-center w-[15%]">Qty.</th>
+                        <th class="p-3 text-center w-[15%]">Sand</th>
+                        <th class="p-3 text-center w-[15%]">Grit</th>
+                        <th class="p-3 text-center w-[15%]">Stone</th>
+                    </tr>
+                </thead>
+                <tbody id="table-body">
+                    <!-- Rows will be injected here by JavaScript -->
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Results Section -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-6">
+            <div class="bg-amber-50 border border-amber-200 rounded-xl p-4 shadow-sm">
+                <h2 class="text-lg font-bold mb-2 text-amber-900">Total Sand / Dust</h2>
+                <div class="space-y-1 text-sm text-amber-800">
+                    <p>Volume: <span id="total-sand-vol" class="font-bold text-base">0.000 m³</span></p>
+                    <p>Tonnage: <span id="total-sand-ton" class="font-bold text-base">0.000 Tonne</span></p>
+                </div>
+            </div>
+
+            <div class="bg-blue-50 border border-blue-200 rounded-xl p-4 shadow-sm">
+                <h2 class="text-lg font-bold mb-2 text-blue-900">Total Agg. / Grit</h2>
+                <div class="space-y-1 text-sm text-blue-800">
+                    <p>Volume: <span id="total-grit-vol" class="font-bold text-base">0.000 m³</span></p>
+                    <p>Tonnage: <span id="total-grit-ton" class="font-bold text-base">0.000 Tonne</span></p>
+                </div>
+            </div>
+
+            <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-4 shadow-sm">
+                <h2 class="text-lg font-bold mb-2 text-emerald-900">Total Stone / Boulder</h2>
+                <div class="space-y-1 text-sm text-emerald-800">
+                    <p>Volume: <span id="total-stone-vol" class="font-bold text-base">0.000 m³</span></p>
+                    <p>Tonnage: <span id="total-stone-ton" class="font-bold text-base">0.000 Tonne</span></p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Features -->
+        <div class="mt-6 bg-gray-50 rounded-xl p-4 border border-gray-200 hide-on-print">
+            <h3 class="text-sm font-bold mb-2 text-gray-800">Features</h3>
+            <ul class="list-disc pl-5 space-y-1 text-xs md:text-sm text-gray-600">
+                <li>Works entirely offline after initial load</li>
+                <li>Mobile-friendly responsive layout</li>
+                <li>Instant tonne conversion (Factor: 1.8)</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- Application Logic -->
+    <script>
+        const items = [
+            { id: 1, name: 'P.C.C. 1:4:8', sand: 0.48, grit: 0.94, stone: 0 },
+            { id: 2, name: 'P.C.C. 1:5:10', sand: 0.5, grit: 1, stone: 0 },
+            { id: 3, name: 'P.C.C. 1:3:6', sand: 0.48, grit: 0.96, stone: 0 },
+            { id: 4, name: 'P.C.C. 1:2:4', sand: 0.45, grit: 0.9, stone: 0 },
+            { id: 5, name: 'R.R. Dry Masonry', sand: 0, grit: 0, stone: 1 },
+            { id: 6, name: 'Wire Crate', sand: 0, grit: 0, stone: 1 },
+            { id: 7, name: 'R.R. 1:6 Masonry', sand: 0.3, grit: 0, stone: 1 },
+            { id: 8, name: 'H.P. Stone Filling', sand: 0, grit: 0, stone: 1.20 },
+            { id: 9, name: 'R.C.R. 1:6 Masonry', sand: 0.25, grit: 0, stone: 1.25 },
+            { id: 10, name: 'R.C.R. 1:4 Masonry', sand: 0.25, grit: 0.9, stone: 1.25 },
+            { id: 11, name: 'R.C.C. 1:1.5:3', sand: 0.45, grit: 0.9, stone: 0 },
+            { id: 12, name: 'Brick Work 1:6', sand: 0.25, grit: 0, stone: 0 },
+            { id: 13, name: 'Half Brick Work 1:4', sand: 0.25, grit: 0, stone: 0 },
+            { id: 14, name: 'Flooring 1:2:4', sand: 0.017, grit: 0.033, stone: 0 },
+            { id: 15, name: '12 mm Cement Plaster 1:4', sand: 0.03, grit: 0, stone: 0 },
+            { id: 16, name: '12 mm Cement Plaster 1:6', sand: 0.03, grit: 0, stone: 0 },
+            { id: 17, name: 'Cement Plaster 1:3', sand: 0.03, grit: 0, stone: 0 },
+            { id: 18, name: '15 mm Cement Plaster 1:4', sand: 0.018, grit: 0, stone: 0 },
+            { id: 19, name: 'Plum Masonry', sand: 0.29, grit: 0.58, stone: 0.67 },
+            { id: 20, name: 'GSB', sand: 0, grit: 1, stone: 0 },
+            { id: 21, name: 'Cooling Walli', sand: 0, grit: 0, stone: 1 },
+            { id: 22, name: 'WBM G3', sand: 0, grit: 1, stone: 0 },
+            { id: 23, name: '20 mm PC', sand: 0, grit: 0.027, stone: 0 },
+            { id: 24, name: 'Seal Coat', sand: 0.006, grit: 0, stone: 0 },
+            { id: 25, name: 'Interlocking Tiles', sand: 0.03, grit: 0, stone: 0 }
+        ];
+
+        // Initialize table
+        function renderTable() {
+            const tbody = document.getElementById('table-body');
+            tbody.innerHTML = '';
+            
+            items.forEach((item, index) => {
+                const tr = document.createElement('tr');
+                tr.className = `${index % 2 === 0 ? 'bg-gray-50' : 'bg-white'} border-b border-gray-200 hover:bg-blue-50 transition-colors`;
+                
+                tr.innerHTML = `
+                    <td class="p-3 text-center text-gray-600">${item.id}</td>
+                    <td class="p-3 leading-tight break-words font-medium text-gray-800">${item.name}</td>
+                    <td class="p-2">
+                        <input type="number" min="0" step="0.001" placeholder="Qty" data-id="${item.id}"
+                               class="qty-input w-full border border-gray-300 rounded-md px-2 py-1.5 text-xs md:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                               oninput="calculate()">
+                    </td>
+                    <td class="p-3 text-center text-gray-700" id="sand-${item.id}">0.000</td>
+                    <td class="p-3 text-center text-gray-700" id="grit-${item.id}">0.000</td>
+                    <td class="p-3 text-center text-gray-700" id="stone-${item.id}">0.000</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // Calculate totals on input change
+        function calculate() {
+            let totalSand = 0;
+            let totalGrit = 0;
+            let totalStone = 0;
+
+            items.forEach(item => {
+                const input = document.querySelector(`input[data-id="${item.id}"]`);
+                const qty = parseFloat(input.value) || 0;
+
+                // Stop calculation if negative number is entered
+                if (qty < 0) {
+                    input.value = 0;
+                    return;
+                }
+
+                const sandQty = qty * item.sand;
+                const gritQty = qty * item.grit;
+                const stoneQty = qty * item.stone;
+
+                document.getElementById(`sand-${item.id}`).textContent = sandQty.toFixed(3);
+                document.getElementById(`grit-${item.id}`).textContent = gritQty.toFixed(3);
+                document.getElementById(`stone-${item.id}`).textContent = stoneQty.toFixed(3);
+
+                totalSand += sandQty;
+                totalGrit += gritQty;
+                totalStone += stoneQty;
+            });
+
+            // Update Grand Totals (Volume)
+            document.getElementById('total-sand-vol').textContent = totalSand.toFixed(3) + ' m³';
+            document.getElementById('total-grit-vol').textContent = totalGrit.toFixed(3) + ' m³';
+            document.getElementById('total-stone-vol').textContent = totalStone.toFixed(3) + ' m³';
+
+            // Update Grand Totals (Tonnage: Vol * 1.8)
+            document.getElementById('total-sand-ton').textContent = (totalSand * 1.8).toFixed(3) + ' Tonne';
+            document.getElementById('total-grit-ton').textContent = (totalGrit * 1.8).toFixed(3) + ' Tonne';
+            document.getElementById('total-stone-ton').textContent = (totalStone * 1.8).toFixed(3) + ' Tonne';
+        }
+
+        // Reset all inputs
+        function resetAll() {
+            document.querySelectorAll('.qty-input').forEach(input => {
+                input.value = '';
+            });
+            calculate();
+        }
+
+        // Setup on page load
+        document.addEventListener('DOMContentLoaded', () => {
+            renderTable();
+            calculate();
+        });
+    </script>
+</body>
+</html>
